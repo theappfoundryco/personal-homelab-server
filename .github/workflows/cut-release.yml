@@ -25,7 +25,7 @@ jobs:
       tag: ${{ steps.check.outputs.tag }}
       new: ${{ steps.check.outputs.new }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: check

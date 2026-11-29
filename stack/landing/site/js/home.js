@@ -1,11 +1,12 @@
 // ---------- Greeting ----------
 function tick() {
-  const d = new Date(), h = d.getHours();
+  // home time, like Your day and the world clock below: a phone set to another zone would show a date that disagrees with them
+  const d = new Date(), timeZone = CFG.timezone, h = Math.floor((zoneMinutes(timeZone, d) % 1440) / 60);
   const g = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
   $('#greet').textContent = CFG.name ? `${g}, ${CFG.name}` : g;
   $('#clocks-sub').textContent = CFG.clocks.length ? `Times compared with ${CFG.home_city || 'home'}` : '';
-  $('#when').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' • '
-    + d.toLocaleTimeString('en-US', T12)
+  $('#when').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }) + ' • '
+    + d.toLocaleTimeString('en-US', { ...T12, timeZone })
     + (X.location?.city ? ' • ' + X.location.city.replace(/ /g, ' ') : '');
   clocks();
 }
@@ -148,7 +149,7 @@ const WI = {
 const wIcon = (k, cls = 'wx-ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WI[k]}</svg>`;
 const wxKind = (code, day = 1) => code <= 1 ? (day ? 'sun' : 'moon') : code === 2 ? (day ? 'part' : 'partn') : code === 3 ? 'cloud' : code <= 48 ? 'fog'
   : code <= 57 ? 'drizzle' : code <= 67 || (code >= 80 && code <= 82) ? 'rain' : code <= 77 || code === 85 || code === 86 ? 'snow' : code >= 95 ? 'storm' : 'cloud';
-const hm = (iso) => iso.slice(11, 16);
+const hm = (iso) => { const h = +iso.slice(11, 13), m = iso.slice(14, 16); return `${h % 12 || 12}${m === '00' ? '' : ':' + m} ${h < 12 ? 'AM' : 'PM'}`; };  // the place's own clock, 12-hour: 4 PM, 6:42 AM
 const compass = (deg) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8];
 const uvLevel = (u) => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
 const aqiLevel = (a) => a <= 50 ? 'Good' : a <= 100 ? 'Moderate' : a <= 150 ? 'Unhealthy for some' : a <= 200 ? 'Unhealthy' : a <= 300 ? 'Very unhealthy' : 'Hazardous';

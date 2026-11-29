@@ -24,7 +24,7 @@ jobs:
     env:
       HL_HOME: ${{ github.workspace }}/../hl-home
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: install, answering yes and opening nothing
         run: ./install.sh --yes --no-open < /dev/null
       - name: the dashboard answers and is healthy

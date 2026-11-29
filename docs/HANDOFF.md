@@ -8,7 +8,7 @@ A private, self-hosted assistant for the day: a dashboard (notes, journal, gym, 
 
 ## Current state
 
-- Version 0.1.0, the first tagged release. The public history starts there.
+- Version 0.2.1. Tags `v0.1.0` to `v0.2.1` are on GitHub; there are no GitHub Release pages, the tag is what makes a release. The repository is public.
 - Install: `get.sh` (one line, `curl ... | bash`) downloads the project with git and runs `install.sh`. It starts on the newest `v*` tag (stable) or on `main` (`HL_CHANNEL=edge`).
 - Update: `homelab update` needs a clean git tree, fetches, refuses a diverged copy, takes a snapshot backup, stops services, fast-forwards, runs data migrations, rebuilds, waits for `/api/bot/doctor`, and rolls back by itself on any failure. Channels: `stable` (highest release tag) and `edge` (`origin/main`).
 - Setup wizard on first run: name and time zone, machine, modules, AI engine, Telegram, access. Every step can be skipped.
@@ -19,7 +19,7 @@ A private, self-hosted assistant for the day: a dashboard (notes, journal, gym, 
 - Backups (0.3.0): the host helper runs the nightly backup (Settings, Backups or Schedule), keeps the newest N in `~/.homelab/backups`, and copies the newest to `night.offsite_to` (an external drive, a NAS or a synced folder), locked with OpenSSL AES-256 and PBKDF2 when a passphrase is set (`~/.homelab/backup-passphrase`, mode 600, never in the container). States in `backup-status.json`: missing (drive unplugged, retried every 5 minutes), blocked (macOS privacy), denied, full, inside (a folder in ~/.homelab), nolock (openssl too old). The helper sends its own Telegram alerts, at most once a day each: a failed backup, a copy that could not go, the disk at 90% and 95%, and the bot container down for 10 minutes (it also starts it again). `homelab stop` writes `stopped-by-you.json` so stopping it on purpose is not an alert. Restore from the page runs `homelab restore --yes` through the helper; a locked copy restores from the terminal.
 - Updates (0.3.0): the helper runs updates unbuffered, so the Updates page shows live lines. An update rebuilds the image only when `stack/telegram/Dockerfile` or `requirements.txt` changed (the code is mounted), otherwise it restarts. `homelab update` restarts when the files on disk are newer than what runs. Telegram says once per version that a new one is out, with Update now (Settings, Updates can turn this off).
 - Custom apps: you can add your own Docker apps from Settings or the command line, each in its own compose project.
-- CI (`.github/workflows`): `leak-scan`, `lint`, `compose`, `pins` and `tests` on every push and pull request. **Cut release** (`cut-release.yml`) tags a release when `core/version.py` on `main` names a new version, writes the notes, and calls `images.yml` to build and sign the images.
+- CI (`.github/workflows`): `leak-scan`, `lint`, `compose`, `pins` and `tests` on every push and pull request. CI and Images have run on `main` and pass (checked 2026-11-21). **Cut release** (`cut-release.yml`) tags a release when `core/version.py` on `main` names a new version, writes the notes, and calls `images.yml` to build and sign the images.
 
 ## Architecture map
 
@@ -74,11 +74,13 @@ Raise `VERSION` in `core/version.py` in a pull request; merging it is the releas
 
 - The unit tests and `make check` pass on an Apple Silicon Mac, including `make check` with the maintainer's personal-value list.
 - `get.sh` against a local throwaway repository (fresh download, release and edge channels, second run, refusals).
+- `get.sh` over the real internet (2026-11-21): the one-line command in a fresh `ubuntu:24.04` container downloaded into `~/personal-homelab-server` and checked out `v0.2.1` (stable), then ran the installer as a dry run.
+- The unit tests and `make check` also pass on Linux (an x86_64 Ubuntu machine).
+- The model tags in `core/hardware/profiles.yaml` all exist in the Ollama library (2026-11-21). `gemma4:26b` downloads 18.7 GB, not the 17 written there.
 - The compose stack has run for real on one Apple Silicon Mac (OrbStack).
 
 ## What has not been verified
 
-- **`get.sh` over the real internet.** The raw GitHub address only works once the repository is public. The stable path (checking out the newest tag) has only been tested against a local repository.
 - **A real Mac and Linux install** with Colima, Docker Desktop, Docker Engine and a Raspberry Pi. The Colima and official-Linux-Docker paths in `install.sh` are covered by tests with fake tools only.
 - **Custom apps on real Docker.** Adding, starting and removing your own app has only run against fake tools.
 - **Homebrew record and purge** (what the installer installed, and removing it again) on a real Mac.
@@ -87,9 +89,8 @@ Raise `VERSION` in `core/version.py` in a pull request; merging it is the releas
 - **Medicine reminders on a real Telegram bot**, and the 0.1.x to 0.2.0 migration on a real install with old slots and courses. Both are covered by unit tests with fake data only.
 - **The dashboard Update button and the update popup** have run only against fake helpers and the demo page, never a real update. 0.1.0 and 0.1.1 have no popup, so the move to 0.1.2 goes through `homelab update` or the Update now button in Settings, Updates (0.1.1 has it). The first real popup is from 0.1.2 to the next release.
 - **`homelab update`, rollback and `restore`** against a real remote or a real failure.
-- **GitHub workflows.** None has run yet. Action versions in `.github/workflows` were written from memory and are unchecked.
-- **Pinned image versions** (n8n, Grafana, Open WebUI) were never started together. Check them and take `homelab backup` first.
-- **Model tags** in the hardware profiles are not checked against the Ollama library.
+- **GitHub workflows.** **Cut release** and **Install test** have not run yet. Image signing and pushing only run on `main` and tags.
+- **Pinned image versions** (n8n, Grafana, Open WebUI) were never started together. Check them and take `homelab backup` first. The n8n pin `3.1.0` is a pre-release on GitHub; n8n's `stable` is 2.48.7 (2026-11-21).
 
 ## Known gaps and open work
 
