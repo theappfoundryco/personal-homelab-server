@@ -35,6 +35,10 @@ notify:                       # where reminders, server alerts and update report
                               # Leave it empty to use the Phone alerts (ntfy) app, if you add it in Settings, Apps: it gets a private topic by itself
   apprise: ""                 # also to Discord, Slack, email, Signal and 100+ more through an Apprise API server, e.g. "http://apprise:8000/notify/homelab"
 
+currency:                     # exchange rates come from frankfurter.app (European Central Bank)
+  fallback_url: ""            # asked only when frankfurter.app does not answer. Any address that answers in the same format,
+                              # e.g. "https://allratestoday.com/api/compat/frankfurter/latest" (the same ECB rates). Empty means never
+
 features:                     # switch parts on or off
   therapy_recap: false        # weekly journal recap to bring to a therapy session. READ docs/DISCLAIMER.md before turning this on.
 

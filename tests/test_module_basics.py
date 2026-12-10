@@ -47,6 +47,24 @@ class Basics(unittest.TestCase):
         m.fx("5 usd to inr")
         self.assertIn("aren't available right now", sent[0])
 
+    def test_currency_fallback_is_off_until_set(self):
+        import modules.currency as m
+        asked = []
+        def http(url, **kw):
+            asked.append(url)
+            if "frankfurter.app" in url:
+                raise OSError("offline")
+            return {"rates": {"INR": 80.0}}
+        self.patch(m, http=http, FALLBACK_URL="")
+        self.addCleanup(m.fx_rate.clear)
+        m.fx_rate.clear()
+        with self.assertRaises(OSError):
+            m.fx_rate("SGD", "INR")
+        self.assertEqual(len(asked), 1)  # nothing else is contacted by default
+        self.patch(m, FALLBACK_URL="https://rates.example.com/latest")
+        self.assertEqual(m.fx_rate("SGD", "INR"), 80.0)
+        self.assertEqual(asked[-1], "https://rates.example.com/latest?from=SGD&to=INR")
+
     def test_weather_failure_is_polite(self):
         import modules.weather as m
         sent = self.capture(m)
