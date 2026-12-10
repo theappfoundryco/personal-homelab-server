@@ -14,11 +14,24 @@ CUR = {"sgd": "SGD", "singapore dollar": "SGD", "inr": "INR", "rupee": "INR", "r
        "dirham": "AED", "jpy": "JPY", "yen": "JPY", "aud": "AUD", "myr": "MYR", "ringgit": "MYR", "thb": "THB", "baht": "THB"}
 
 
+FALLBACK_URL = ""  # currency.fallback_url in config.yaml; empty means frankfurter.app only
+
+
 @cached(1800)
 def fx_rate(a, b):
     if a == b:
         return 1.0
-    return http(f"https://api.frankfurter.app/latest?from={a}&to={b}", timeout=15)["rates"][b]
+    q = f"?from={a}&to={b}"
+    try:
+        return http(f"https://api.frankfurter.app/latest{q}", timeout=15)["rates"][b]
+    except Exception:
+        if not FALLBACK_URL:
+            raise
+        try:
+            return http(FALLBACK_URL + q, timeout=15)["rates"][b]
+        except Exception:
+            pass
+        raise  # both failed: the first error is the one worth showing
 
 
 COUNTRY_CUR = {"Singapore": "SGD", "United States": "USD", "United Kingdom": "GBP", "Australia": "AUD", "Canada": "CAD",
@@ -65,4 +78,6 @@ def fx(text):
 
 
 def register(app):
+    global FALLBACK_URL
     host.need(globals(), "location", "send")
+    FALLBACK_URL = app.config.get("currency.fallback_url", "") or ""
